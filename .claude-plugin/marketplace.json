@@ -1,0 +1,5 @@
+{
+  "name": "claude-notes",
+  "owner": { "name": "bernatcs" },
+  "plugins": [{ "name": "notas", "source": "./" }]
+}
