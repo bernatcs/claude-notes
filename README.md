@@ -27,6 +27,15 @@ claude plugin install notas --marketplace bernatcs/claude-notes
 
 In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `bernatcs/claude-notes`, then Add plugin.
 
+## Update
+
+```
+claude plugin marketplace update claude-notes
+claude plugin update notas@claude-notes
+```
+
+Then start a new session.
+
 ## License
 
 MIT
