@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 // The test's $ types command.run with the engine-stamped fields; the kit fills origin and presentation.
 const cmd = (args: string) => ({ command: 'n', args }) as never
@@ -22,6 +22,46 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await ui.press({ key: card!.key! }) // a note was just added, so its card and key are drawn
     expect(await ui.find({ type: 'Text', text: /logs/ })).toBeFalsy()
     expect((await ui.find({ type: 'Text' }))?.text).toBe('Escribe /n y tu nota en el chat.')
+    await ui.unmount()
+  })
+
+  test(`${surface}: Recuperar devuelve la nota a su sitio; a los 8 s se va`, async ($, on) => {
+    on('ui.open', () => ({ value: { isPlaced: true } }))
+    const clock = mock.clock(on)
+    for (const t of ['uno', 'dos', 'tres']) await $.command.run(cmd(t))
+
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const texts = async () => (await ui.findAll({ type: 'Text', text: /^(uno|dos|tres)$/ })).map(n => n.text)
+    const dos = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'dos')
+    await ui.press({ key: dos!.key! })
+    expect(await texts()).toEqual(['uno', 'tres'])
+    await ui.press({ key: 'recuperar' })
+    expect(await texts()).toEqual(['uno', 'dos', 'tres'])
+    expect(await ui.find({ type: 'Text', text: /borrada/ })).toBeFalsy()
+
+    const uno = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'uno')
+    await ui.press({ key: uno!.key! })
+    expect((await ui.find({ type: 'Text', text: /borrada/ }))?.text).toBe('Nota borrada.')
+    await clock.advance(8000)
+    expect(await ui.find({ type: 'Text', text: /borrada/ })).toBeFalsy()
+    expect(await texts()).toEqual(['dos', 'tres'])
+    await ui.unmount()
+  })
+
+  test(`${surface}: Copiar pone el texto en el portapapeles`, async ($, on) => {
+    on('ui.open', () => ({ value: { isPlaced: true } }))
+    const copied: string[] = []
+    on('ui.copy', (_, e) => (copied.push(e.text), { value: { isCopied: true } }))
+    const toasts: string[] = []
+    on('ui.toast', (_, e) => (toasts.push(e.text ?? ''), { value: undefined }))
+    await $.command.run(cmd('línea con á'))
+
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const copy = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'Copiar')
+    await ui.press({ key: copy!.key! })
+    expect(copied).toEqual(['línea con á'])
+    expect(toasts).toEqual(['Copiada.'])
+    expect((await ui.find({ type: 'Text', text: /línea/ }))?.text).toBe('línea con á')
     await ui.unmount()
   })
 }

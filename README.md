@@ -4,7 +4,8 @@ Sticky notes for Claude Code: jot down what you want to do next in a conversatio
 
 - `/n buy milk` adds a yellow note to the **Notas** pane beside the chat. Claude never reads it, and it does not stop a running task.
 - `/n` alone opens the pane.
-- Click a note to remove it.
+- Click a note to remove it. For 8 seconds a **Recuperar** link under the notes brings it back.
+- **Copiar** beside a note copies its text.
 - Notes belong to each conversation: resume it and they are still there. Nothing is synced anywhere.
 
 The interface is in Spanish.

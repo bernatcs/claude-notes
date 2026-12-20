@@ -1,11 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Nota } from '../types'
+import type { Borrada, Nota } from '../types'
 
 const PANE = 'notas'
+const UNDO_MS = 8000
 // Kept with the conversation: a resume or fork brings them back, nothing else sees them.
 const notes = atom({ plugin: 'notas', key: 'list' } as const, [], { shape: 'list-1' })
+// The last note removed, so the pane can offer it back for a few seconds.
+const removed = atom({ plugin: 'notas', key: 'removed' } as const, null, { shape: 'removed-1' })
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -27,21 +30,57 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const list = await read($, notes)
-    if (list.length === 0) return <Text dimColor>Escribe /n y tu nota en el chat.</Text>
+    const gone = await read($, removed)
+
+    const remove = async (n: Nota) => {
+      const index = list.findIndex(x => x.id === n.id)
+      await update($, notes, l => l.filter(x => x.id !== n.id), { lasts: 'transcript' })
+      await update($, removed, () => ({ note: n, index }))
+      $.clock.after(UNDO_MS, () => void update($, removed, r => (r?.note.id === n.id ? null : r)))
+    }
+    const restore = async (r: Borrada) => {
+      await update($, notes, l => (l.some(x => x.id === r.note.id) ? l : [...l.slice(0, r.index), r.note, ...l.slice(r.index)]), { lasts: 'transcript' })
+      await update($, removed, () => null)
+    }
+
+    const undo = gone && (
+      <Box flexDirection="row" gap={1} alignItems="center">
+        <Text dimColor>Nota borrada.</Text>
+        <Button key="recuperar" onPress={() => void restore(gone)}>Recuperar</Button>
+      </Box>
+    )
+    if (list.length === 0) return (
+      <Box flexDirection="column" gap={1}>
+        <Text dimColor>Escribe /n y tu nota en el chat.</Text>
+        {undo}
+      </Box>
+    )
 
     return (
       <Box flexDirection="column" gap={1}>
         {list.map(n => (
-          <Box key={n.id} backgroundColor="#FFF1A8" paddingX={1} paddingY={1}>
+          <Box key={n.id} flexDirection="row" gap={1} backgroundColor="#FFF1A8" paddingX={1} paddingY={1}>
+            <Box flexGrow={1}>
+              <Button key={n.id} plain onPress={() => void remove(n)}>
+                <Text color="#3B3200" hover={{ strikethrough: true }}>{n.text}</Text>
+              </Button>
+            </Box>
             <Button
-              key={n.id}
+              key={`copiar:${n.id}`}
               plain
-              onPress={() => void update($, notes, l => l.filter(x => x.id !== n.id), { lasts: 'transcript' })}
+              label="Copiar"
+              onPress={press =>
+                void $.ui.copy({ text: n.text, surface: press.surface }).then(r =>
+                  $.ui.toast(r.isCopied ? 'Copiada.' : 'No se ha podido copiar.'),
+                )
+              }
             >
-              <Text color="#3B3200" hover={{ strikethrough: true }}>{n.text}</Text>
+              {/* Its own dark color: the theme's text color vanishes on the yellow card. */}
+              <Text color="#7A6A1F" hover={{ underline: true }}>Copiar</Text>
             </Button>
           </Box>
         ))}
+        {undo}
       </Box>
     )
   })
