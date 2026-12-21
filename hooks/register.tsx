@@ -18,13 +18,16 @@ export const register: Register = on => {
   })
 
   // "/n algo" becomes a note; the model never reads it.
+  // Awaited inside the command, so the open counts as the person's own ask: it
+  // reopens a pane they closed by hand.
   on('command.run', { command: 'n' }, async ($, e) => {
-    void $.ui.open({ id: PANE, title: 'Notas' })
+    const opened = await $.ui.open({ id: PANE, title: 'Notas' })
+    const unseen = opened.isPlaced ? '' : ` (el panel no se ha podido abrir: ${opened.reason})`
     const text = e.args.trim()
-    if (text === '') return { text: 'Notas abiertas.', isTextDisplayOnly: true }
+    if (text === '') return { text: (opened.isPlaced ? 'Notas abiertas.' : 'Notas') + unseen, isTextDisplayOnly: true }
     const note: Nota = { id: crypto.randomUUID(), text }
     await update($, notes, list => [...list, note], { lasts: 'transcript' })
-    return { text: 'Apuntado.', isTextDisplayOnly: true }
+    return { text: 'Apuntado.' + unseen, isTextDisplayOnly: true }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {

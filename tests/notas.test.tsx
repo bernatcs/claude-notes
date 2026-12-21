@@ -73,3 +73,11 @@ test('/n sin texto no apunta nada', async ($, on) => {
   expect(await ui.find({ type: 'Button' })).toBeFalsy()
   await ui.unmount()
 })
+
+test('/n dice por qué el panel no se abre, y apunta igual', async ($, on) => {
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'no-surface' } }))
+  expect((await $.command.run(cmd('algo'))).text).toBe('Apuntado. (el panel no se ha podido abrir: no-surface)')
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /algo/ }))?.text).toBe('algo')
+  await ui.unmount()
+})
