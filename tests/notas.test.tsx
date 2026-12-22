@@ -9,7 +9,7 @@ const PANE = {
 } as const
 
 for (const surface of ['desktop', 'terminal'] as const) {
-  test(`${surface}: /n apunta solo para ti, clic la quita`, async ($, on) => {
+  test(`${surface}: /n apunta solo para ti, Borrar la quita`, async ($, on) => {
     on('ui.open', () => ({ value: { isPlaced: true } }))
 
     const ran = await $.command.run(cmd('  ver los logs, á.  '))
@@ -18,8 +18,8 @@ for (const surface of ['desktop', 'terminal'] as const) {
 
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /logs/ }))?.text).toBe('ver los logs, á.')
-    const card = await ui.find({ type: 'Button' })
-    await ui.press({ key: card!.key! }) // a note was just added, so its card and key are drawn
+    const del = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'Borrar')
+    await ui.press({ key: del!.key! }) // a note was just added, so its button and key are drawn
     expect(await ui.find({ type: 'Text', text: /logs/ })).toBeFalsy()
     expect((await ui.find({ type: 'Text' }))?.text).toBe('Escribe /n y tu nota en el chat.')
     await ui.unmount()
@@ -32,15 +32,18 @@ for (const surface of ['desktop', 'terminal'] as const) {
 
     const ui = await $.ui.mount({ ...PANE, surface })
     const texts = async () => (await ui.findAll({ type: 'Text', text: /^(uno|dos|tres)$/ })).map(n => n.text)
-    const dos = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'dos')
-    await ui.press({ key: dos!.key! })
+    // Each note draws one Borrar, in the notes' order.
+    const del = async (at: number) => {
+      const all = (await ui.findAll({ type: 'Button' })).filter(b => b.text === 'Borrar')
+      await ui.press({ key: all[at]!.key! })
+    }
+    await del(1)
     expect(await texts()).toEqual(['uno', 'tres'])
     await ui.press({ key: 'recuperar' })
     expect(await texts()).toEqual(['uno', 'dos', 'tres'])
     expect(await ui.find({ type: 'Text', text: /borrada/ })).toBeFalsy()
 
-    const uno = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'uno')
-    await ui.press({ key: uno!.key! })
+    await del(0)
     expect((await ui.find({ type: 'Text', text: /borrada/ }))?.text).toBe('Nota borrada.')
     await clock.advance(8000)
     expect(await ui.find({ type: 'Text', text: /borrada/ })).toBeFalsy()

@@ -62,25 +62,27 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {list.map(n => (
-          <Box key={n.id} flexDirection="row" gap={1} backgroundColor="#FFF1A8" paddingX={1} paddingY={1}>
-            <Box flexGrow={1}>
-              <Button key={n.id} plain onPress={() => void remove(n)}>
-                <Text color="#3B3200" hover={{ strikethrough: true }}>{n.text}</Text>
+          <Box key={n.id} flexDirection="column" gap={1} backgroundColor="#FFF1A8" paddingX={1} paddingY={1}>
+            {/* Plain Text, not a Button's label: a label stays on one line on the desktop. */}
+            <Text color="#3B3200" wrap="wrap">{n.text}</Text>
+            {/* Their own dark color: the theme's text color vanishes on the yellow card. */}
+            <Box flexDirection="row" gap={2} justifyContent="flex-end">
+              <Button
+                key={`copiar:${n.id}`}
+                plain
+                label="Copiar"
+                onPress={press =>
+                  void $.ui.copy({ text: n.text, surface: press.surface }).then(r =>
+                    $.ui.toast(r.isCopied ? 'Copiada.' : 'No se ha podido copiar.'),
+                  )
+                }
+              >
+                <Text color="#7A6A1F" hover={{ underline: true }}>Copiar</Text>
+              </Button>
+              <Button key={`borrar:${n.id}`} plain label="Borrar" onPress={() => void remove(n)}>
+                <Text color="#7A6A1F" hover={{ underline: true }}>Borrar</Text>
               </Button>
             </Box>
-            <Button
-              key={`copiar:${n.id}`}
-              plain
-              label="Copiar"
-              onPress={press =>
-                void $.ui.copy({ text: n.text, surface: press.surface }).then(r =>
-                  $.ui.toast(r.isCopied ? 'Copiada.' : 'No se ha podido copiar.'),
-                )
-              }
-            >
-              {/* Its own dark color: the theme's text color vanishes on the yellow card. */}
-              <Text color="#7A6A1F" hover={{ underline: true }}>Copiar</Text>
-            </Button>
           </Box>
         ))}
         {undo}

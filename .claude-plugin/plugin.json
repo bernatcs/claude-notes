@@ -1,1 +1,1 @@
-{ "name": "notas", "version": "0.2.1", "description": "Bloc de notas markdown propio de cada conversación, al lado del chat", "author": { "name": "bernatcs" }, "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "notas", "version": "0.2.2", "description": "Bloc de notas markdown propio de cada conversación, al lado del chat", "author": { "name": "bernatcs" }, "license": "MIT", "types": "./types/index.d.ts" }
