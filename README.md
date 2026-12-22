@@ -1,13 +1,22 @@
 # claude-notes
 
-Sticky notes for Claude Code: jot down what you want to do next in a conversation without sending it to Claude.
+Sticky notes for Claude Code: jot down what you want to do next in a conversation, and send each note to Claude when you are ready.
 
 - `/n buy milk` adds a yellow note to the **Notas** pane beside the chat. Claude does not read it unless you send it, and it does not stop a running task.
-- `/n` alone opens the pane.
-- **Enviar** sends a note to the conversation as your message: a running task reads it at its next step. **Dejar en cola** waits for the task to end. Either way the note leaves the pane.
-- **Copiar** under a note copies its text.
-- **Borrar** removes it. For 8 seconds **Recuperar**, below the notes, brings it back.
+- `/n` alone opens the pane, also after you closed it.
+- Long notes wrap onto more lines.
 - Notes belong to each conversation: resume it and they are still there. Nothing is synced anywhere.
+
+Each note has four buttons:
+
+| Button | What it does |
+| --- | --- |
+| **Enviar** (send) | Sends the note to the conversation as your message. A running task reads it at its next step. |
+| **Dejar en cola** (queue) | Sends it once the running task ends. |
+| **Copiar** (copy) | Copies its text. |
+| **Borrar** (delete) | Removes it. **Recuperar** (undo), below the notes, brings it back for 8 seconds. |
+
+A note you send stays in the pane, saying it is on its way, until the message goes in. If it could not be sent, it gets its buttons back.
 
 The interface is in Spanish.
 

@@ -70,25 +70,35 @@ for (const surface of ['desktop', 'terminal'] as const) {
 }
 
 for (const surface of ['desktop', 'terminal'] as const) {
-  for (const [label, wait] of [['Enviar', false], ['Dejar en cola', undefined]] as const) {
-    test(`${surface}: ${label} manda la nota y la quita`, async ($, on) => {
+  for (const [label, status] of [['Enviar', /^Enviando/], ['Dejar en cola', /^En cola/]] as const) {
+    test(`${surface}: ${label} la deja con su estado hasta que entra`, async ($, on) => {
       on('ui.open', () => ({ value: { isPlaced: true } }))
-      const sent: { text: string; wait?: boolean }[] = []
-      on('prompt.submit', (_, e) => (sent.push({ text: e.text, wait: e.wait }), { text: e.text }))
+      const clock = mock.clock(on)
+      const sent: string[] = []
+      on('prompt.submit', async (_, e) => {
+        sent.push(e.text)
+        await clock.sleep(5000) // Claude is busy
+        return { text: e.text }
+      })
       for (const t of ['uno', 'dos']) await $.command.run(cmd(t))
 
       const ui = await $.ui.mount({ ...PANE, surface })
       const button = (await ui.findAll({ type: 'Button' })).find(b => b.text === label)
       await ui.press({ key: button!.key! })
-      expect(sent.map(s => s.text)).toEqual(['uno'])
-      if (wait === false) expect(sent[0]!.wait).toBe(false)
+      expect(sent).toEqual(['uno'])
+      expect((await ui.find({ type: 'Text', text: /^uno$/ }))?.text).toBe('uno')
+      expect(await ui.find({ type: 'Text', text: status })).toBeTruthy()
+      // Only the other note keeps its buttons: this one cannot be sent twice.
+      expect((await ui.findAll({ type: 'Button' })).filter(b => b.text === label).length).toBe(1)
+      await clock.advance(5000)
+      expect(await ui.find({ type: 'Text', text: status })).toBeFalsy()
       expect(await ui.find({ type: 'Text', text: /^uno$/ })).toBeFalsy()
       expect((await ui.find({ type: 'Text', text: /^dos$/ }))?.text).toBe('dos')
       await ui.unmount()
     })
   }
 
-  test(`${surface}: si no entra, la nota vuelve a su sitio`, async ($, on) => {
+  test(`${surface}: si no entra, la nota se queda con sus botones`, async ($, on) => {
     on('ui.open', () => ({ value: { isPlaced: true } }))
     on('prompt.submit', () => ({ drop: 'no' }))
     const toasts: string[] = []
@@ -100,6 +110,7 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await ui.press({ key: button!.key! })
     expect((await ui.findAll({ type: 'Text', text: /^(uno|dos)$/ })).map(n => n.text)).toEqual(['uno', 'dos'])
     expect(toasts).toEqual(['No se ha podido enviar la nota.'])
+    expect((await ui.findAll({ type: 'Button' })).filter(b => b.text === 'Enviar').length).toBe(2)
     await ui.unmount()
   })
 }

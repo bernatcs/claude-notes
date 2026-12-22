@@ -1,1 +1,1 @@
-{ "name": "notas", "version": "0.3.0", "description": "Bloc de notas markdown propio de cada conversación, al lado del chat", "author": { "name": "bernatcs" }, "license": "MIT", "types": "./types/index.d.ts" }
+{ "name": "notas", "version": "0.3.1", "description": "Notas adhesivas de cada conversación, al lado del chat: apúntalas con /n y envíalas a Claude, déjalas en cola, cópialas o bórralas", "author": { "name": "bernatcs" }, "license": "MIT", "types": "./types/index.d.ts" }
