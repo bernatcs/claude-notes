@@ -17,7 +17,7 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // "/n algo" becomes a note; the model never reads it.
+  // "/n algo" becomes a note; the model reads it only if the person sends it from the pane.
   // Awaited inside the command, so the open counts as the person's own ask: it
   // reopens a pane they closed by hand.
   on('command.run', { command: 'n' }, async ($, e) => {
@@ -41,9 +41,25 @@ export const register: Register = on => {
       await update($, removed, () => ({ note: n, index }))
       $.clock.after(UNDO_MS, () => void update($, removed, r => (r?.note.id === n.id ? null : r)))
     }
+    const putBack = (r: Borrada) =>
+      update($, notes, l => (l.some(x => x.id === r.note.id) ? l : [...l.slice(0, r.index), r.note, ...l.slice(r.index)]), { lasts: 'transcript' })
     const restore = async (r: Borrada) => {
-      await update($, notes, l => (l.some(x => x.id === r.note.id) ? l : [...l.slice(0, r.index), r.note, ...l.slice(r.index)]), { lasts: 'transcript' })
+      await putBack(r)
       await update($, removed, () => null)
+    }
+    // 'now' enters the running turn at its next step; 'queue' waits for it to end. Idle, both start a turn.
+    // The note leaves at once, so it cannot be sent twice, and comes back if the prompt did not enter.
+    const send = async (n: Nota, when: 'now' | 'queue') => {
+      const index = list.findIndex(x => x.id === n.id)
+      const entered = $.prompt
+        .submit(when === 'now'
+          ? { text: n.text, asUser: true, wait: false }
+          : { text: n.text, asUser: true, consent: 'Dejar en cola' })
+        .then(res => res.drop === undefined, () => false)
+      await update($, notes, l => l.filter(x => x.id !== n.id), { lasts: 'transcript' })
+      if (await entered) return
+      await putBack({ note: n, index })
+      $.ui.toast('No se ha podido enviar la nota.')
     }
 
     const undo = gone && (
@@ -66,7 +82,13 @@ export const register: Register = on => {
             {/* Plain Text, not a Button's label: a label stays on one line on the desktop. */}
             <Text color="#3B3200" wrap="wrap">{n.text}</Text>
             {/* Their own dark color: the theme's text color vanishes on the yellow card. */}
-            <Box flexDirection="row" gap={2} justifyContent="flex-end">
+            <Box flexDirection="row" flexWrap="wrap" columnGap={2} justifyContent="flex-end">
+              <Button key={`enviar:${n.id}`} plain label="Enviar" onPress={() => void send(n, 'now')}>
+                <Text color="#7A6A1F" hover={{ underline: true }}>Enviar</Text>
+              </Button>
+              <Button key={`cola:${n.id}`} plain label="Dejar en cola" onPress={() => void send(n, 'queue')}>
+                <Text color="#7A6A1F" hover={{ underline: true }}>Dejar en cola</Text>
+              </Button>
               <Button
                 key={`copiar:${n.id}`}
                 plain

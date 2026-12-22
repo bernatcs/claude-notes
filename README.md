@@ -2,8 +2,9 @@
 
 Sticky notes for Claude Code: jot down what you want to do next in a conversation without sending it to Claude.
 
-- `/n buy milk` adds a yellow note to the **Notas** pane beside the chat. Claude never reads it, and it does not stop a running task.
+- `/n buy milk` adds a yellow note to the **Notas** pane beside the chat. Claude does not read it unless you send it, and it does not stop a running task.
 - `/n` alone opens the pane.
+- **Enviar** sends a note to the conversation as your message: a running task reads it at its next step. **Dejar en cola** waits for the task to end. Either way the note leaves the pane.
 - **Copiar** under a note copies its text.
 - **Borrar** removes it. For 8 seconds **Recuperar**, below the notes, brings it back.
 - Notes belong to each conversation: resume it and they are still there. Nothing is synced anywhere.

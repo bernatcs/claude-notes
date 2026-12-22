@@ -69,6 +69,41 @@ for (const surface of ['desktop', 'terminal'] as const) {
   })
 }
 
+for (const surface of ['desktop', 'terminal'] as const) {
+  for (const [label, wait] of [['Enviar', false], ['Dejar en cola', undefined]] as const) {
+    test(`${surface}: ${label} manda la nota y la quita`, async ($, on) => {
+      on('ui.open', () => ({ value: { isPlaced: true } }))
+      const sent: { text: string; wait?: boolean }[] = []
+      on('prompt.submit', (_, e) => (sent.push({ text: e.text, wait: e.wait }), { text: e.text }))
+      for (const t of ['uno', 'dos']) await $.command.run(cmd(t))
+
+      const ui = await $.ui.mount({ ...PANE, surface })
+      const button = (await ui.findAll({ type: 'Button' })).find(b => b.text === label)
+      await ui.press({ key: button!.key! })
+      expect(sent.map(s => s.text)).toEqual(['uno'])
+      if (wait === false) expect(sent[0]!.wait).toBe(false)
+      expect(await ui.find({ type: 'Text', text: /^uno$/ })).toBeFalsy()
+      expect((await ui.find({ type: 'Text', text: /^dos$/ }))?.text).toBe('dos')
+      await ui.unmount()
+    })
+  }
+
+  test(`${surface}: si no entra, la nota vuelve a su sitio`, async ($, on) => {
+    on('ui.open', () => ({ value: { isPlaced: true } }))
+    on('prompt.submit', () => ({ drop: 'no' }))
+    const toasts: string[] = []
+    on('ui.toast', (_, e) => (toasts.push(e.text ?? ''), { value: undefined }))
+    for (const t of ['uno', 'dos']) await $.command.run(cmd(t))
+
+    const ui = await $.ui.mount({ ...PANE, surface })
+    const button = (await ui.findAll({ type: 'Button' })).find(b => b.text === 'Enviar')
+    await ui.press({ key: button!.key! })
+    expect((await ui.findAll({ type: 'Text', text: /^(uno|dos)$/ })).map(n => n.text)).toEqual(['uno', 'dos'])
+    expect(toasts).toEqual(['No se ha podido enviar la nota.'])
+    await ui.unmount()
+  })
+}
+
 test('/n sin texto no apunta nada', async ($, on) => {
   on('ui.open', () => ({ value: { isPlaced: true } }))
   expect((await $.command.run(cmd(''))).text).toBe('Notas abiertas.')
