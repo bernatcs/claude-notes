@@ -130,3 +130,24 @@ test('/n dice por qué el panel no se abre, y apunta igual', async ($, on) => {
   expect((await ui.find({ type: 'Text', text: /algo/ }))?.text).toBe('algo')
   await ui.unmount()
 })
+
+test('Claude no recibe el texto de /n; los demás comandos pasan igual', async ($, on) => {
+  const stored: string[] = []
+  on('session.append', (_$, e, next) => {
+    stored.push(e.message.content.map(b => (b.type === 'text' ? b.text : '')).join(''))
+    return next(e)
+  })
+  const row = (name: string, args: string) =>
+    $.session.append({
+      door: 'command', origin: { kind: 'human' }, uuid: crypto.randomUUID(),
+      message: { type: 'user', role: 'user', content: [{ type: 'text', text: `<command-name>/${name}</command-name><command-args>${args}</command-args>` }] },
+    } as never)
+  await row('n', 'comprar </command-args>\nmangos')
+  await row('notas:n', 'mangos')
+  await row('model', 'opus')
+  expect(stored).toEqual([
+    '<command-name>/n</command-name><command-args></command-args>',
+    '<command-name>/notas:n</command-name><command-args></command-args>',
+    '<command-name>/model</command-name><command-args>opus</command-args>',
+  ])
+})

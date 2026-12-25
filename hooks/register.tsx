@@ -37,6 +37,17 @@ export const register: Register = on => {
     return { text: 'Apuntado.' + unseen, isTextDisplayOnly: true }
   })
 
+  // The engine records "/n texto" as a row that Claude reads with the next message.
+  // Take the text out before it is stored: neither the model nor the transcript row keeps it.
+  on('session.append', { door: 'command' }, ($, e, next) => {
+    const isOurs = e.message.content.some(b => typeof b.text === 'string' && /<command-name>\/(?:notas:)?n<\/command-name>/.test(b.text))
+    if (!isOurs) return next(e)
+    const content = e.message.content.map(b =>
+      typeof b.text === 'string' ? { ...b, text: b.text.replace(/<command-args>[\s\S]*<\/command-args>/, '<command-args></command-args>') } : b,
+    )
+    return next({ ...e, message: { ...e.message, content } })
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const list = await read($, notes)
